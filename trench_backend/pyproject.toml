@@ -20,6 +20,7 @@ dependencies = [
     "langchain-text-splitters>=0.3.5",
     "langgraph>=0.2.60",
     "langgraph-checkpoint-postgres>=2.0.13",
+    "langsmith>=0.16.3",
     "llama-cloud-services>=0.6.9",
     "nest-asyncio>=1.6.0",
     "openai>=3.11.0",
