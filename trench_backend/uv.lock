@@ -1935,7 +1935,7 @@ wheels = [
 
 [[package]]
 name = "langsmith"
-version = "0.12.4"
+version = "0.16.9"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
@@ -1953,9 +1953,9 @@ dependencies = [
     { name = "xxhash" },
     { name = "zstandard" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1c/92/d15b73c1550b4e005b31a22b746043a7ac154bfab7bc179da7348061feb0/langsmith-0.12.4.tar.gz", hash = "sha256:f486435323eeb0c525087cc694f0b7cd92e255f340db08db643204c789f4f1c4", size = 4886419, upload-time = "2026-09-09T21:19:57.002Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0c/5d/3adedec3b57b85bdaeec0a0e0733e3da8a89862e842b059e0e56c2a8b9fc/langsmith-0.16.9.tar.gz", hash = "sha256:b6ad9fc5a779f53fcdaea525822f533a4f146f00e2749abf52074a6dd78d63fb", size = 5211861, upload-time = "2026-12-06T10:26:27.449Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d1/b1/d0c6f84cde25b2443bcdca81f9b30732fc3af602c46f5114fcbe5246b978/langsmith-0.12.4-py3-none-any.whl", hash = "sha256:b2edaa49baeec0c7347a84ca0f755039dcff9e9e52f0b9dc26423ec2a98a4dab", size = 767513, upload-time = "2026-09-09T21:19:55.283Z" },
+    { url = "https://files.pythonhosted.org/packages/4b/5f/b522f08f4e039d17facdb7d35ab5c55cb7facefbfc8d12c080c0ae3f2d81/langsmith-0.16.9-py3-none-any.whl", hash = "sha256:1395bd6d9e84aec6746d78ad39a1dd48f4ce3ac405f0fd39ebc012e07bd074fe", size = 1104255, upload-time = "2026-12-06T10:26:25.37Z" },
 ]
 
 [package.optional-dependencies]
@@ -3607,6 +3607,7 @@ dependencies = [
     { name = "langchain-text-splitters" },
     { name = "langgraph" },
     { name = "langgraph-checkpoint-postgres" },
+    { name = "langsmith" },
     { name = "llama-cloud-services" },
     { name = "nest-asyncio" },
     { name = "openai" },
@@ -3650,6 +3651,7 @@ requires-dist = [
     { name = "langchain-text-splitters", specifier = ">=0.3.5" },
     { name = "langgraph", specifier = ">=0.2.60" },
     { name = "langgraph-checkpoint-postgres", specifier = ">=2.0.13" },
+    { name = "langsmith", specifier = ">=0.16.3" },
     { name = "llama-cloud-services", specifier = ">=0.6.9" },
     { name = "nest-asyncio", specifier = ">=1.6.0" },
     { name = "openai", specifier = ">=3.11.0" },
