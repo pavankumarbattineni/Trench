@@ -47,18 +47,20 @@ async def _parse_async(content: bytes, extension: str) -> str:
         result = await client.aparse(
             content, extra_info={"file_name": f"upload.{extension}"}
         )
-        # result.aget_text(), not the sync result.get_text() -- get_text()
+        # result.aget_markdown(), not aget_text(): aget_text() returns plain
+        # text even with result_type="markdown", which leaves the chunker no
+        # headings to split on. And not the sync result.get_markdown(), which
         # calls llama_index's asyncio_run(), which (correctly) detects
         # we're already inside a running loop here and "solves" that by
         # spawning a brand new thread with a brand new, unpatched loop to
-        # run aget_text() on instead. That inner call still reuses this
+        # run aget_markdown() on instead. That inner call still reuses this
         # same client's httpx.AsyncClient/anyio primitives, which were
         # created on *this* loop/thread -- using them from the spawned
         # thread's different loop raises "bound to a different event
         # loop" (or, worse, intermittently just hangs/half-fails,
-        # depending on timing). Awaiting aget_text() directly keeps
+        # depending on timing). Awaiting aget_markdown() directly keeps
         # everything on this one loop and thread, where it belongs.
-        return await result.aget_text()
+        return await result.aget_markdown()
     finally:
         await client.aclient.aclose()
 
