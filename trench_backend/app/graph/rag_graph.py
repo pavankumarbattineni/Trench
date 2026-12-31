@@ -164,7 +164,9 @@ MIN_USABLE_RERANK_SCORE = 0.1
 # Pinecone, then RerankerService narrows them down to _FINAL_CHUNK_COUNT
 # -- reranking needs a wider pool to actually improve on Pinecone's own
 # retrieval-time ordering.
-_RETRIEVAL_CANDIDATE_COUNT = 25
+# The candidate count is per search: dense and sparse each return this many,
+# so the reranker sees up to twice as many after duplicates are dropped.
+_RETRIEVAL_CANDIDATE_COUNT = 15
 _FINAL_CHUNK_COUNT = 8
 
 _BASE_SYSTEM_PROMPT = (

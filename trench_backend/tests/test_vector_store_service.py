@@ -114,20 +114,51 @@ async def test_upsert_scales_each_records_vectors():
 
 
 @pytest.mark.asyncio
-async def test_query_scales_the_query_vectors_the_same_way_as_upsert():
-    fake_index = _FakeIndex()
-    store = _store_with_fake_index(fake_index)
+async def test_query_searches_dense_and_sparse_separately_and_merges():
+    def match(chunk_id, score):
+        return {"id": chunk_id, "score": score, "metadata": {}}
 
-    await store.query(
+    class _Index:
+        def __init__(self):
+            self.calls = []
+
+        def query(self, **kwargs):
+            self.calls.append(kwargs)
+            if "sparse_vector" in kwargs:
+                return {"matches": [match("b", 5.0), match("c", 2.0), match("d", 0.0)]}
+            return {"matches": [match("a", 0.9), match("b", 0.8)]}
+
+    index = _Index()
+    store = _store_with_fake_index(index)
+
+    matches = await store.query(
         namespace="ns",
         dense_vector=[1.0, 0.0],
         sparse_vector={"indices": [0], "values": [1.0]},
         top_k=5,
     )
 
-    sent = fake_index.query_calls[0]
-    assert sent["vector"] == [HYBRID_DENSE_WEIGHT, 0.0]
-    assert sent["sparse_vector"]["values"] == [1 - HYBRID_DENSE_WEIGHT]
+    # "b" appears once, and "d" shares no term with the query.
+    assert [m.chunk_id for m in matches] == ["a", "b", "c"]
+    dense_call, sparse_call = sorted(index.calls, key=lambda c: "sparse_vector" in c)
+    assert dense_call["vector"] == [1.0, 0.0]
+    assert sparse_call["vector"] == [0.0, 0.0]
+
+
+@pytest.mark.asyncio
+async def test_query_without_recognizable_words_searches_dense_only():
+    fake_index = _FakeIndex()
+    store = _store_with_fake_index(fake_index)
+
+    await store.query(
+        namespace="ns",
+        dense_vector=[1.0, 0.0],
+        sparse_vector={"indices": [], "values": []},
+        top_k=5,
+    )
+
+    assert len(fake_index.query_calls) == 1
+    assert "sparse_vector" not in fake_index.query_calls[0]
 
 
 @pytest.mark.asyncio

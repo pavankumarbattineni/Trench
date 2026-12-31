@@ -30,11 +30,9 @@ def company_namespace(tenant_id: uuid.UUID) -> str:
     return f"company:{tenant_id}"
 
 
-# How much weight the dense (semantic) vector gets relative to the sparse
-# (keyword) vector in Pinecone's combined dotproduct score -- applied
-# identically to documents at upsert time and to queries at query time (see
-# scale_hybrid), since hybrid search only makes sense when both sides were
-# scaled the same way.
+# Scaling applied to stored vectors at upsert (see scale_hybrid). Dense and
+# sparse are searched separately, so it doesn't affect either ranking; it's
+# kept so existing and new records stay alike.
 HYBRID_DENSE_WEIGHT = 0.7
 
 
@@ -151,16 +149,37 @@ class PineconeVectorStore:
         sparse_vector: SparseVector,
         top_k: int,
     ) -> list[ScoredChunk]:
-        scaled_dense, scaled_sparse = scale_hybrid(dense_vector, sparse_vector)
+        """Searches by meaning and by terms separately, `top_k` each, and
+        returns the union without duplicates. Dense and sparse scores are on
+        different scales, so ranking them together let one side crowd out
+        the other; the caller reranks the union instead.
+
+        The returned scores are not comparable between the two searches.
+        """
+        searches = [self._search(namespace=namespace, top_k=top_k, vector=dense_vector)]
+        # A query with no recognizable words has an empty sparse vector,
+        # which Pinecone rejects -- search by meaning only.
+        if sparse_vector["indices"]:
+            searches.append(
+                self._search(
+                    namespace=namespace,
+                    top_k=top_k,
+                    # An all-zero dense vector leaves only the sparse part of
+                    # the dotproduct. Pinecone doesn't document this for a
+                    # hybrid index; it was checked against this one.
+                    vector=[0.0] * len(dense_vector),
+                    sparse_vector=sparse_vector,
+                )
+            )
+        dense, *rest = await asyncio.gather(*searches)
+        # A zero sparse score means no shared term: not a keyword match.
+        sparse = [match for match in rest[0] if match.score > 0] if rest else []
+        merged = {match.chunk_id: match for match in [*dense, *sparse]}
+        return list(merged.values())
+
+    async def _search(self, **kwargs) -> list[ScoredChunk]:
         response = await asyncio.to_thread(
-            self._index.query,
-            vector=scaled_dense,
-            # Empty sparse vector (query with no recognizable words) ->
-            # dense-only query; Pinecone rejects an empty sparse_vector.
-            sparse_vector=scaled_sparse if scaled_sparse["indices"] else None,
-            top_k=top_k,
-            namespace=namespace,
-            include_metadata=True,
+            self._index.query, include_metadata=True, **kwargs
         )
         return [
             ScoredChunk(
